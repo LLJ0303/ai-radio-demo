@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎵 AI 个人电台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .app {
+            max-width: 420px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 30px 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        /* 头部 */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            background: linear-gradient(90deg, #f093fb, #f5576c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header .time {
+            font-size: 14px;
+            opacity: 0.6;
+        }
+
+        /* 电台语 */
+        .dj-talk {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            font-size: 15px;
+            line-height: 1.7;
+            color: rgba(255, 255, 255, 0.85);
+            border-left: 3px solid #f5576c;
+            min-height: 60px;
+        }
+        .dj-talk.loading {
+            animation: pulse 1.5s infinite;
+        }
+
+        /* 人格标签 */
+        .personality {
+            display: inline-block;
+            background: rgba(245, 87, 108, 0.2);
+            border: 1px solid rgba(245, 87, 108, 0.3);
+            border-radius: 20px;
+            padding: 4px 14px;
+            font-size: 13px;
+            color: #f093fb;
+            margin-bottom: 20px;
+        }
+
+        /* 时间段 */
+        .time-slot {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .time-slot-sub {
+            font-size: 14px;
+            opacity: 0.5;
+            margin-bottom: 20px;
+        }
+
+        /* 歌曲卡片 */
+        .song-list { display: flex; flex-direction: column; gap: 12px; }
+
+        .song-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 14px;
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .song-card:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateX(4px);
+        }
+
+        .song-cover {
+            width: 52px;
+            height: 52px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .song-info { flex: 1; }
+        .song-name {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+        .song-artist {
+            font-size: 13px;
+            opacity: 0.5;
+        }
+        .song-reason {
+            font-size: 12px;
+            color: #f093fb;
+            margin-top: 4px;
+            opacity: 0.8;
+        }
+
+        /* 刷新按钮 */
+        .refresh-btn {
+            width: 100%;
+            margin-top: 20px;
+            padding: 14px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: #fff;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+        .refresh-btn:hover { opacity: 0.85; }
+        .refresh-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* 底部播放条 */
+        .player-bar {
+            margin-top: 20px;
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13px;
+            opacity: 0.6;
+        }
+        .player-bar .status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .player-bar .dot {
+            width: 6px; height: 6px;
+            background: #4ade80;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+
+        .loading-text::after {
+            content: '';
+            animation: dots 1.5s infinite;
+        }
+        @keyframes dots {
+            0% { content: ''; }
+            33% { content: '.'; }
+            66% { content: '..'; }
+            100% { content: '...'; }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <!-- 头部 -->
+    <div class="header">
+        <h1>🎵 你的私人电台</h1>
+        <span class="time" id="currentTime"></span>
+    </div>
+
+    <!-- 时间段 -->
+    <div class="time-slot" id="timeSlot">—</div>
+    <div class="time-slot-sub">此刻，让音乐陪你</div>
+
+    <!-- 人格 -->
+    <div class="personality" id="personality">🎭 分析中...</div>
+
+    <!-- DJ 语 -->
+    <div class="dj-talk" id="djTalk">🔄 AI 正在倾听你的音乐品味...</div>
+
+    <!-- 推荐歌曲 -->
+    <div class="song-list" id="songList">
+        <div class="song-card">
+            <div class="song-cover">🎸</div>
+            <div class="song-info">
+                <div class="song-name">加载中...</div>
+                <div class="song-artist">—</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 刷新 -->
+    <button class="refresh-btn" id="refreshBtn" onclick="fetchRecommend()">🔄 换一批推荐</button>
+
+    <!-- 底部播放条 -->
+    <div class="player-bar">
+        <div class="status">
+            <span class="dot"></span>
+            <span>电台在线</span>
+        </div>
+        <span>点击歌曲跳转网易云 ▶</span>
+    </div>
+</div>
+
+<script>
+    // 更新时间显示
+    function updateTime() {
+        const now = new Date();
+        document.getElementById('currentTime').textContent =
+            now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    }
+    setInterval(updateTime, 1000);
+    updateTime();
+
+    // 从后端获取推荐
+    async function fetchRecommend() {
+        const btn = document.getElementById('refreshBtn');
+        const djTalk = document.getElementById('djTalk');
+        const songList = document.getElementById('songList');
+        const personality = document.getElementById('personality');
+        const timeSlot = document.getElementById('timeSlot');
+
+        btn.disabled = true;
+        btn.textContent = '🔄 加载中...';
+        djTalk.textContent = '🎵 AI 正在分析你的音乐口味...';
+
+        try {
+            const resp = await fetch('http://localhost:8080/api/radio/recommend?userId=demo');
+            const data = await resp.json();
+
+            // 渲染数据
+            timeSlot.textContent = data.timeSlot || '此刻';
+            personality.textContent = '🎭 ' + (data.personality || '音乐爱好者');
+            djTalk.textContent = data.djTalk || '来听听这些吧';
+
+            // 渲染歌曲
+            if (data.songs && data.songs.length > 0) {
+                songList.innerHTML = data.songs.map(song => `
+                    <div class="song-card">
+                        <div class="song-cover">🎵</div>
+                        <div class="song-info">
+                            <div class="song-name">${song.name}</div>
+                            <div class="song-artist">${song.artist}</div>
+                            <div class="song-reason">💬 ${song.reason || ''}</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        } catch (err) {
+            djTalk.textContent = '⚠️ 电台信号不太好，稍后再试试吧';
+            songList.innerHTML = `
+                <div class="song-card">
+                    <div class="song-cover">🎵</div>
+                    <div class="song-info">
+                        <div class="song-name">连接失败</div>
+                        <div class="song-artist">请确认后端已启动</div>
+                    </div>
+                </div>
+            `;
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '🔄 换一批推荐';
+        }
+    }
+
+    // 初始加载
+    fetchRecommend();
+</script>
+</body>
+</html>
